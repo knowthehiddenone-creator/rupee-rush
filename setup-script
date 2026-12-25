@@ -1,0 +1,549 @@
+/**
+* RUPEE RUSH: the script that lives inside your Google Sheet.
+*
+* Menu "Rupee Rush" > "1. Set up everything" builds every tab, every formula and the Google Form.
+* After you deploy it as a web app, the phone app sends expenses here and reads them back.
+* Nobody can read or write anything without the token (Rupee Rush > Show my token).
+*/
+
+var VERSION = '1.0.0';
+var TAB = {
+ form: 'Form responses 1',
+ log: 'Expense Log',
+ limits: 'Spending Limits',
+ dash: 'Dashboard',
+ setup: 'Setup'
+};
+var LOG_HEADERS = ['Date & Time', 'Amount', 'Main Category', 'Subcategory', 'Payment Method', 'Notes', 'Source', 'Saved At', 'Entry ID'];
+var ZONE = 'Asia/Kolkata';
+var CATEGORY_SLOTS = 24;   // Dashboard has room for this many main categories
+var LIMIT_ROWS = 300;      // Spending Limits has formulas ready for this many rows
+var MAX_AMOUNT = 10000000;
+
+/* ------------------------------------------------------------------ */
+/* Starting data. Used ONCE, when the tabs are first made. After that  */
+/* the sheet is the only source: change limits there, not here.        */
+/* ------------------------------------------------------------------ */
+
+// name, icon, colour, fixed monthly cost?, then sub-category: limit
+var START = [
+ ['Food & Dining', '🍛', '#F2542D', 'No', { 'Breakfast': 900, 'Lunch': 2400, 'Dinner': 2400, 'Tea & Coffee': 600, 'Snacks': 400, 'Swiggy & Zomato': 500, 'Restaurant': 300, 'Biryani': 200, 'Juice & Tender Coconut': 100, 'Bakery & Sweets': 50, 'Mess & Canteen': 0, 'Street Food': 0, 'Ice Cream': 0, 'Weekend Treat': 0, 'Office Food': 0, 'Other Food': 0 }],
+ ['Travel & Transport', '🛺', '#FFC61A', 'No', { 'Petrol': 900, 'Metro': 250, 'MTC Bus': 200, 'Auto': 200, 'Bike Taxi': 150, 'Suburban Train': 100, 'Cab': 100, 'Bike Service': 50, 'Parking': 0, 'Toll': 0, 'Trip Home': 0, 'Other Travel': 0 }],
+ ['Rent & Living', '🏠', '#2E6FDB', 'No', { 'Room Rent': 1200, 'Maintenance': 100, 'House Cleaning': 100, 'Water Can': 100, 'Repairs': 0, 'Furniture': 0, 'Deposit': 0, 'Other Rent': 0 }],
+ ['Utilities & Bills', '💡', '#12A5B5', 'No', { 'Mobile Recharge': 300, 'Electricity': 250, 'Wi-Fi': 100, 'Gas Cylinder': 0, 'Water Bill': 0, 'DTH': 0, 'Laundry & Ironing': 0, 'Late Fee': 0, 'Other Bills': 0 }],
+ ['Groceries & Essentials', '🛒', '#43B05C', 'No', { 'Rice & Dal': 150, 'Vegetables': 150, 'Fruits': 100, 'Milk & Curd': 100, 'Eggs': 60, 'Cooking Oil': 40, 'Cleaning Supplies': 40, 'Spices': 20, 'Toiletries': 20, 'Drinking Water': 0, 'Dry Snacks': 0, 'Other Groceries': 0 }],
+ ['Personal Care', '🧴', '#EC6FB0', 'No', { 'Haircut': 250, 'Gym': 250, 'Skincare': 200, 'Hair Care': 150, 'Soap & Shampoo': 150, 'Perfume & Deo': 150, 'Beard & Shaving': 100, 'Supplements': 0, 'Grooming Tools': 0, 'Salon Extras': 0, 'Other Personal': 0 }],
+ ['Medical & Health', '💊', '#D7263D', 'No', { 'Medicines': 200, 'Doctor Visit': 200, 'Lab Tests': 100, 'Health Insurance': 0, 'Eye Care': 0, 'Dentist': 0, 'First Aid': 0, 'Vitamins': 0, 'Other Medical': 0 }],
+ ['Shopping & Clothing', '🛍️', '#8E4EC6', 'No', { 'Clothes': 300, 'Footwear': 100, 'Accessories': 50, 'Home Items': 50, 'Online Shopping': 0, 'Electronics': 0, 'Bags': 0, 'Gifts': 0, 'Books': 0, 'Other Shopping': 0 }],
+ ['Entertainment & Social', '🎬', '#FF8A1F', 'No', { 'Movies': 150, 'Friends Outing': 100, 'Beach & Day Trip': 0, 'Games': 0, 'Sports': 0, 'Events & Concerts': 0, 'Party': 0, 'Festival': 0, 'Donations': 0, 'Hobbies': 0, 'Other Fun': 0 }],
+ ['Technology & Subscriptions', '📱', '#56698F', 'No', { 'Phone Repair': 0, 'Phone Accessories': 0, 'Cloud Storage': 0, 'Music App': 0, 'Video App': 0, 'AI Tools': 0, 'Software': 0, 'Laptop Care': 0, 'Domain & Hosting': 0, 'Other Tech': 0 }],
+ ['EMI & Debt', '🏦', '#8A5A2B', 'Yes', { 'Personal Loan EMI': 5000, 'Credit Card Bill': 2000, 'Phone EMI': 1600, 'Bike Loan EMI': 0, 'Education Loan': 0, 'Loan from Friend': 0, 'Interest & Charges': 0, 'Other Debt': 0 }],
+ ['Investment & Savings', '🌱', '#0F766E', 'Yes', { 'SIP': 2000, 'Emergency Fund': 1000, 'Recurring Deposit': 1000, 'PPF': 500, 'Gold': 0, 'Stocks': 0, 'Fixed Deposit': 0, 'Insurance Premium': 0, 'Other Savings': 0 }],
+ ['Transfers', '🔁', '#8B97A8', 'No', { 'To Family': 0, 'To Friends': 0, 'Own Account': 0, 'Cash Withdrawal': 0, 'Wallet Load': 0, 'Refund Given': 0, 'Other Transfer': 0 }]
+];
+var START_PAYMENTS = ['📲 UPI', '💵 Cash', '💳 Debit Card', '💳 Credit Card', '🏦 Net Banking', '👛 Wallet'];
+var START_ALIASES = [
+ ['Food', 'Food & Dining'], ['Travel', 'Travel & Transport'], ['EMI', 'EMI & Debt'],
+ ['Health', 'Medical & Health'], ['Grocery', 'Groceries & Essentials'], ['Personal', 'Personal Care']
+];
+
+/* ------------------------------------------------------------------ */
+/* What each tab contains (also used by the tests and the Excel copy)  */
+/* ------------------------------------------------------------------ */
+
+function buildSpec_() {
+ var L = "'" + TAB.log + "'!", S = "'" + TAB.limits + "'!", U = TAB.setup + '!', D = TAB.dash + '!';
+ var i, r, inMonth = L + '$A:$A,">="&' + D + '$B$3,' + L + '$A:$A,"<"&' + D + '$B$4';
+
+ // Setup
+ var setup = [['Category', 'Icon', 'Colour', 'Fixed cost?', '', 'Payment methods', '', 'Setting', 'Value', '', 'Old name', 'New category']];
+ var settings = [['Days used for daily limit', 30], ['Warn at (0.8 = 80%)', 0.8], ['Google Form link', ''], ['Pre-filled form link', '']];
+ for (i = 0; i < CATEGORY_SLOTS; i++) {
+   var c = START[i], s = settings[i] || ['', ''], a = START_ALIASES[i] || ['', ''];
+   setup.push([c ? c[0] : '', c ? c[1] : '', c ? c[2] : '', c ? c[3] : '', '', START_PAYMENTS[i] || '', '', s[0], s[1], '', a[0], a[1]]);
+ }
+
+ // Spending Limits
+ var limits = [['Main Category', 'Subcategory', 'Monthly Limit', 'Spent', 'Left', 'Used', 'Status']];
+ START.forEach(function (c) {
+   Object.keys(c[4]).forEach(function (sub) { limits.push([c[0], sub, c[4][sub]]); });
+ });
+ while (limits.length < LIMIT_ROWS + 1) limits.push(['', '', '']);
+ for (r = 2; r <= LIMIT_ROWS + 1; r++) {
+   limits[r - 1].push(
+     '=IF($B' + r + '="","",SUMIFS(' + L + '$B:$B,' + L + '$C:$C,"*"&$A' + r + '&"*",' + L + '$D:$D,$B' + r + ',' + inMonth + '))',
+     '=IF($B' + r + '="","",$C' + r + '-$D' + r + ')',
+     '=IF($B' + r + '="","",IF($C' + r + '=0,"",$D' + r + '/$C' + r + '))',
+     statusFormula_('$B' + r, '$C' + r, '$D' + r)
+   );
+ }
+
+ // Dashboard
+ var first = 19, last = first + CATEGORY_SLOTS - 1;
+ var dash = [
+   ['Rupee Rush dashboard'],
+   ['Month (type any date in it)', '=DATE(YEAR(TODAY()),MONTH(TODAY()),1)'],
+   ['From', '=DATE(YEAR(B2),MONTH(B2),1)'],
+   ['Up to, not including', '=EDATE(B3,1)'],
+   [''],
+   ['Total limit', '=SUM(C' + first + ':C' + last + ')'],
+   ['Spent this month', '=SUMIFS(' + L + '$B:$B,' + inMonth + ')'],
+   ['Bank balance', '=B6-B7'],
+   ['Daily limit', '=B6/' + U + '$I$2'],
+   ['Daily limit without fixed costs', '=(B6-SUMIFS(C' + first + ':C' + last + ',H' + first + ':H' + last + ',"Yes"))/' + U + '$I$2'],
+   ['Average per day so far', '=B7/B12'],
+   ['Days counted', '=IF(AND(TODAY()>=B3,TODAY()<B4),DAY(TODAY()),B4-B3)'],
+   ['Transactions this month', '=COUNTIFS(' + L + '$B:$B,"<>",' + inMonth + ')'],
+   ['Transactions in total', '=COUNT(' + L + '$B:$B)'],
+   ['Spent but in no category (should be 0)', '=ROUND(B7-SUM(D' + first + ':D' + last + '),2)'],
+   [''],
+   ['By category'],
+   ['Main Category', 'Icon', 'Limit', 'Spent', 'Left', 'Used', 'Status', 'Fixed cost?']
+ ];
+ for (i = 0; i < CATEGORY_SLOTS; i++) {
+   r = first + i;
+   var u = i + 2, blank = '=IF($A' + r + '="","",';
+   dash.push([
+     '=IF(' + U + 'A' + u + '="","",' + U + 'A' + u + ')',
+     blank + U + 'B' + u + ')',
+     blank + 'SUMIFS(' + S + '$C:$C,' + S + '$A:$A,"*"&$A' + r + '&"*"))',
+     blank + 'SUMIFS(' + L + '$B:$B,' + L + '$C:$C,"*"&$A' + r + '&"*",' + inMonth + '))',
+     blank + 'C' + r + '-D' + r + ')',
+     blank + 'IF(C' + r + '=0,"",D' + r + '/C' + r + '))',
+     statusFormula_('$A' + r, 'C' + r, 'D' + r),
+     blank + U + 'D' + u + ')'
+   ]);
+ }
+
+ return { setup: setup, limits: limits, dash: dash, log: [LOG_HEADERS] };
+}
+
+function statusFormula_(name, limit, spent) {
+ return '=IF(' + name + '="","",IF(' + limit + '=0,"NO LIMIT",IF(ROUND(' + spent + ',2)>ROUND(' + limit + ',2),"OVER LIMIT",IF(ROUND(' +
+   spent + ',2)>=ROUND(' + limit + '*' + TAB.setup + '!$I$3,2),"NEAR LIMIT","OK"))))';
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu and set-up                                                     */
+/* ------------------------------------------------------------------ */
+
+function onOpen() {
+ SpreadsheetApp.getUi().createMenu('Rupee Rush')
+   .addItem('1. Set up everything', 'setUpEverything')
+   .addItem('2. Show my token', 'showToken')
+   .addSeparator()
+   .addItem('Bring in form answers now', 'importNow')
+   .addItem('Update the choices in the form', 'updateFormChoices')
+   .addItem('Make a new token (locks out old phones)', 'newToken')
+   .addToUi();
+}
+
+function setUpEverything() {
+ var ss = SpreadsheetApp.getActiveSpreadsheet();
+ buildTabs_(ss);
+ if (!setting_(ss, 'Pre-filled form link')) createForm_(ss);
+ addTrigger_(ss);
+ token_();
+ SpreadsheetApp.flush();
+ showToken();
+}
+
+/** Makes tabs that are missing. A tab that already exists is never overwritten. */
+function buildTabs_(ss) {
+ ss.setSpreadsheetTimeZone(ZONE);
+ ss.setSpreadsheetLocale('en_IN');
+ var spec = buildSpec_();
+ // Every tab must exist before any formula points at it.
+ var made = {};
+ ['dash', 'log', 'limits', 'setup'].forEach(function (k) {
+   if (!ss.getSheetByName(TAB[k])) { ss.insertSheet(TAB[k]); made[k] = true; }
+ });
+ ['log', 'setup', 'limits', 'dash'].forEach(function (k) {
+   if (!made[k]) return;
+   var sh = ss.getSheetByName(TAB[k]), rows = spec[k];
+   var width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 1);
+   rows = rows.map(function (r) { r = r.slice(); while (r.length < width) r.push(''); return r; });
+   sh.getRange(1, 1, rows.length, width).setValues(rows);
+   style_(sh, k);
+ });
+}
+
+function style_(sh, k) {
+ var head = function (range) { range.setFontWeight('bold').setBackground('#16213D').setFontColor('#FFFFFF'); };
+ var money = '"₹"#,##0.00';
+ if (k === 'log') {
+   head(sh.getRange(1, 1, 1, 9)); sh.setFrozenRows(1);
+   sh.getRange('A2:A').setNumberFormat('dd/mm/yyyy hh:mm'); sh.getRange('H2:H').setNumberFormat('dd/mm/yyyy hh:mm');
+   sh.getRange('B2:B').setNumberFormat(money);
+   sh.setColumnWidth(1, 140); sh.setColumnWidth(3, 190); sh.setColumnWidth(4, 170); sh.setColumnWidth(6, 240);
+ } else if (k === 'limits') {
+   head(sh.getRange(1, 1, 1, 7)); sh.setFrozenRows(1);
+   sh.getRange('C2:E').setNumberFormat(money); sh.getRange('F2:F').setNumberFormat('0%');
+   sh.getRange('C2:C').setBackground('#FFF6D6');
+   sh.setColumnWidth(1, 200); sh.setColumnWidth(2, 190); colourStatus_(sh, 'G2:G' + (LIMIT_ROWS + 1));
+ } else if (k === 'setup') {
+   head(sh.getRange(1, 1, 1, 4)); head(sh.getRange('F1')); head(sh.getRange('H1:I1')); head(sh.getRange('K1:L1')); sh.setFrozenRows(1);
+   sh.setColumnWidth(1, 200); sh.setColumnWidth(6, 150); sh.setColumnWidth(8, 180); sh.setColumnWidth(9, 220); sh.setColumnWidth(12, 190);
+ } else if (k === 'dash') {
+   sh.getRange('A1').setFontSize(18).setFontWeight('bold');
+   sh.getRange('B2').setNumberFormat('mmmm yyyy').setBackground('#FFF6D6');
+   sh.getRange('B3:B4').setNumberFormat('dd/mm/yyyy');
+   sh.getRange('B6:B11').setNumberFormat(money); sh.getRange('B15').setNumberFormat(money);
+   sh.getRange('B12:B14').setNumberFormat('0');
+   sh.getRange('A17').setFontSize(14).setFontWeight('bold');
+   head(sh.getRange('A18:H18'));
+   sh.getRange('C19:E42').setNumberFormat(money); sh.getRange('F19:F42').setNumberFormat('0%');
+   sh.setColumnWidth(1, 270); sh.setColumnWidth(2, 130); colourStatus_(sh, 'G19:G42');
+ }
+}
+
+function colourStatus_(sh, a1) {
+ var range = sh.getRange(a1);
+ var rule = function (text, bg, fg) {
+   return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(text).setBackground(bg).setFontColor(fg).setRanges([range]).build();
+ };
+ sh.setConditionalFormatRules([
+   rule('OK', '#D8F3E1', '#0B5B32'), rule('NEAR LIMIT', '#FFE9A8', '#6B4A00'),
+   rule('OVER LIMIT', '#FFD3D8', '#8F0F22'), rule('NO LIMIT', '#E6EAF0', '#3B4657')
+ ]);
+}
+
+function createForm_(ss) {
+ var form = FormApp.create('Rupee Rush expense form');
+ form.setDescription('Backup way to add an expense. Answers are copied into the "Expense Log" tab.');
+ // Google creates new forms unpublished; an unpublished form accepts no answers.
+ if (typeof form.setPublished === 'function') form.setPublished(true);
+ form.setCollectEmail(false);
+ form.setAcceptingResponses(true);
+ var amount = form.addTextItem().setTitle('Amount').setRequired(true);
+ var cat = form.addListItem().setTitle('Main Category').setRequired(true);
+ var sub = form.addTextItem().setTitle('Subcategory');
+ var pay = form.addListItem().setTitle('Payment Method').setRequired(true);
+ var notes = form.addTextItem().setTitle('Notes');
+ var date = form.addDateItem().setTitle('Date').setIncludesYear(true).setRequired(true);
+ var time = form.addTimeItem().setTitle('Time');
+ setFormChoices_(ss, form);
+
+ // The pre-filled link carries every entry ID. The app reads the IDs from it.
+ var lists = readLists_(ss);
+ var link = form.createResponse()
+   .withItemResponse(amount.createResponse('1'))
+   .withItemResponse(cat.createResponse(lists.categories[0]))
+   .withItemResponse(sub.createResponse(lists.limits[0][1]))
+   .withItemResponse(pay.createResponse(lists.payments[0]))
+   .withItemResponse(notes.createResponse('Notes'))
+   .withItemResponse(date.createResponse(new Date(2026, 0, 15)))
+   .withItemResponse(time.createResponse(14, 30))
+   .toPrefilledUrl();
+
+ form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+ SpreadsheetApp.flush();
+ formTab_(ss);
+ setSetting_(ss, 'Google Form link', form.getPublishedUrl());
+ setSetting_(ss, 'Pre-filled form link', link);
+ PropertiesService.getScriptProperties().setProperty('FORM_ID', form.getId());
+}
+
+/** The tab Google makes for form answers. Its name differs by account language, so it is found by its form and renamed. */
+function formTab_(ss) {
+ var sh = ss.getSheetByName(TAB.form);
+ if (sh) return sh;
+ sh = ss.getSheets().filter(function (x) { return x.getFormUrl(); })[0] || null;
+ if (sh) try { sh.setName(TAB.form); } catch (ignore) {}
+ return sh;
+}
+
+function setFormChoices_(ss, form) {
+ var lists = readLists_(ss);
+ form.getItems().forEach(function (it) {
+   if (it.getTitle() === 'Main Category') it.asListItem().setChoiceValues(lists.categories);
+   if (it.getTitle() === 'Payment Method') it.asListItem().setChoiceValues(lists.payments);
+ });
+ PropertiesService.getScriptProperties().setProperty('FORM_CHOICES', JSON.stringify([lists.categories, lists.payments]));
+}
+
+function updateFormChoices() {
+ var id = PropertiesService.getScriptProperties().getProperty('FORM_ID');
+ if (!id) return;
+ setFormChoices_(SpreadsheetApp.getActiveSpreadsheet(), FormApp.openById(id));
+}
+
+function addTrigger_(ss) {
+ var have = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'importNow'; });
+ if (!have) ScriptApp.newTrigger('importNow').forSpreadsheet(ss).onFormSubmit().create();
+}
+
+function token_() {
+ var p = PropertiesService.getScriptProperties(), t = p.getProperty('TOKEN');
+ if (!t) { t = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); p.setProperty('TOKEN', t); }
+ return t;
+}
+
+function newToken() {
+ PropertiesService.getScriptProperties().deleteProperty('TOKEN');
+ showToken();
+}
+
+function showToken() {
+ var html = '<div style="font:16px sans-serif;line-height:1.5"><p><b>Your token.</b> Paste it into Rupee Rush, in Settings. Treat it like a password.</p>' +
+   '<textarea readonly onclick="this.select()" style="width:100%;height:70px;font-size:15px">' + token_() + '</textarea></div>';
+ SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(440).setHeight(200), 'Rupee Rush');
+}
+
+/* ------------------------------------------------------------------ */
+/* Web app                                                             */
+/* ------------------------------------------------------------------ */
+
+function doGet() {
+ return ContentService.createTextOutput('Rupee Rush script ' + VERSION + ' is running. Paste this address into the app, in Settings.');
+}
+
+function doPost(e) {
+ var out;
+ try {
+   var req = JSON.parse(e.postData.contents);
+   var real = PropertiesService.getScriptProperties().getProperty('TOKEN');
+   if (!real || String(req.token || '') !== real) out = { ok: false, error: 'BAD_TOKEN' };
+   else if (req.action === 'state') out = state_(null);
+   else if (req.action === 'add') out = state_(req.entries || []);
+   else out = { ok: false, error: 'UNKNOWN_ACTION' };
+ } catch (err) {
+   out = { ok: false, error: 'SCRIPT_ERROR', detail: String(err && err.message || err) };
+ }
+ return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Writes new entries (if any), then RE-READS the sheet and returns what is really there. */
+function state_(entries) {
+ var ss = SpreadsheetApp.getActiveSpreadsheet();
+ var lock = LockService.getScriptLock(), rejected = [];
+ if (!lock.tryLock(20000)) return { ok: false, error: 'BUSY' };
+ try {
+   addMissingCategories_(ss);
+   if (entries && entries.length) rejected = addEntries_(ss, entries);
+   importForm_(ss);
+   tidyLog_(ss);
+   SpreadsheetApp.flush();
+ } finally { lock.releaseLock(); }
+
+ try { // keep the form's drop-downs the same as the sheet; never let this stop a save
+   var l = readLists_(ss);
+   if (PropertiesService.getScriptProperties().getProperty('FORM_CHOICES') !== JSON.stringify([l.categories, l.payments])) updateFormChoices();
+ } catch (ignore) {}
+
+ var lists = readLists_(ss);
+ return {
+   ok: true, version: VERSION, sheetName: ss.getName(), sheetUrl: ss.getUrl(),
+   limits: lists.limits, setup: lists.setup, payments: lists.payments, aliases: lists.aliases, settings: lists.settings,
+   entries: readLog_(ss), rejected: rejected, dashboard: readDash_(ss)
+ };
+}
+
+function addEntries_(ss, entries) {
+ var log = ss.getSheetByName(TAB.log), lists = readLists_(ss), have = {}, rows = [], rejected = [];
+ logValues_(log).forEach(function (r) { if (r[8]) have[String(r[8])] = true; });
+ entries.slice(0, 200).forEach(function (x) {
+   var id = String(x.id || ''), amount = Math.round(Number(x.amount) * 100) / 100, when = makeDate_(ss, x.date, x.time);
+   if (!/^[A-Za-z0-9-]{6,40}$/.test(id)) { rejected.push({ id: id, why: 'No valid ID' }); return; }
+   if (have[id]) return; // already saved: a retry never makes a second row
+   if (!(amount > 0 && amount <= MAX_AMOUNT)) { rejected.push({ id: id, why: 'Amount is not valid' }); return; }
+   if (!when) { rejected.push({ id: id, why: 'Date is not valid' }); return; }
+   have[id] = true;
+   var cat = matchCategory_(x.category, lists);
+   rows.push([when, amount, safe_(cat), safe_(matchSub_(cat, x.subcategory, lists)), safe_(x.payment), safe_(x.notes), 'App', new Date(), id]);
+ });
+ append_(log, rows);
+ return rejected;
+}
+
+function append_(log, rows) {
+ if (!rows.length) return;
+ var at = log.getLastRow() + 1, need = at + rows.length - 1 - log.getMaxRows();
+ if (need > 0) log.insertRowsAfter(log.getMaxRows(), need);
+ log.getRange(at, 1, rows.length, 9).setValues(rows);
+ log.getRange(at, 1, rows.length, 1).setNumberFormat('dd/mm/yyyy hh:mm');
+ log.getRange(at, 8, rows.length, 1).setNumberFormat('dd/mm/yyyy hh:mm');
+}
+
+function importNow() {
+ var ss = SpreadsheetApp.getActiveSpreadsheet(), lock = LockService.getScriptLock();
+ lock.waitLock(20000);
+ try { importForm_(ss); } finally { lock.releaseLock(); }
+}
+
+/** Copies new answers from "Form responses 1" to "Expense Log", once each. */
+function importForm_(ss) {
+ var sh = formTab_(ss), log = ss.getSheetByName(TAB.log);
+ if (!sh || sh.getLastRow() < 2) return;
+ var all = sh.getDataRange(), v = all.getValues(), shown = all.getDisplayValues(), col = {};
+ v[0].forEach(function (h, i) { col[key_(h)] = i; });
+ if (col['imported'] === undefined) { col['imported'] = v[0].length; sh.getRange(1, v[0].length + 1).setValue('Imported'); }
+ if (col['amount'] === undefined) return;
+ var get = function (row, name) { var i = col[key_(name)]; return i === undefined ? '' : row[i]; };
+ var lists = readLists_(ss), have = {}, rows = [];
+ logValues_(log).forEach(function (r) { if (r[8]) have[String(r[8])] = true; });
+ for (var i = 1; i < v.length; i++) {
+   if (get(v[i], 'imported')) continue;
+   var stamp = get(v[i], 'timestamp'), rawAmount = get(v[i], 'amount');
+   if (rawAmount === '' && !stamp) continue;
+   var mark = sh.getRange(i + 1, col['imported'] + 1);
+   var amount = parseAmount_(rawAmount);
+   if (!(amount > 0 && amount <= MAX_AMOUNT)) { mark.setValue('Skipped: amount'); continue; }
+   var notes = String(get(v[i], 'notes')), tag = notes.match(/\s*\[#([A-Za-z0-9-]{6,40})\]\s*$/);
+   var id = tag ? tag[1] : 'F-' + Utilities.getUuid().slice(0, 13);
+   if (tag) notes = notes.replace(tag[0], '');
+   if (!have[id]) {
+     var day = dayText_(ss, get(v[i], 'date'), get(shown[i], 'date')) || dayText_(ss, stamp, '');
+     var time = timeText_(get(shown[i], 'time')) || (get(v[i], 'date') === '' ? timeText_(get(shown[i], 'timestamp')) : '') || '12:00';
+     var when = makeDate_(ss, day, time);
+     if (!when) { mark.setValue('Skipped: date'); continue; }
+     var cat = matchCategory_(get(v[i], 'main category'), lists);
+     rows.push([when, amount, safe_(cat), safe_(matchSub_(cat, get(v[i], 'subcategory'), lists)), safe_(get(v[i], 'payment method')), safe_(notes), 'Form', new Date(), id]);
+     have[id] = true;
+   }
+   mark.setValue(id);
+ }
+ append_(log, rows);
+}
+
+/** Old or odd category names typed in the log are changed to the current name, so the formulas count them. */
+function tidyLog_(ss) {
+ var log = ss.getSheetByName(TAB.log), lists = readLists_(ss);
+ logValues_(log).forEach(function (r, i) {
+   var cat = matchCategory_(r[2], lists), sub = matchSub_(cat, r[3], lists);
+   if (r[2] !== '' && cat !== r[2]) log.getRange(i + 2, 3).setValue(safe_(cat));
+   if (r[3] !== '' && sub !== r[3]) log.getRange(i + 2, 4).setValue(safe_(sub));
+ });
+}
+
+/** A category you add in Spending Limits is added to Setup too, so the Dashboard shows it. */
+function addMissingCategories_(ss) {
+ var sh = ss.getSheetByName(TAB.setup), lists = readLists_(ss), have = {};
+ var v = sh.getRange(2, 1, CATEGORY_SLOTS, 1).getValues(), free = -1;
+ v.forEach(function (r) { if (r[0]) have[key_(r[0])] = true; });
+ lists.categories.forEach(function (c) {
+   if (have[key_(c)]) return;
+   for (free = 0; free < v.length && v[free][0]; free++);
+   if (free >= v.length) return;
+   v[free][0] = c;
+   sh.getRange(free + 2, 1, 1, 4).setValues([[c, '🏷️', '#6B7280', 'No']]);
+ });
+}
+
+/* ------------------------------------------------------------------ */
+/* Reading                                                             */
+/* ------------------------------------------------------------------ */
+
+function logValues_(log) {
+ var n = log.getLastRow() - 1;
+ return n > 0 ? log.getRange(2, 1, n, 9).getValues() : [];
+}
+
+function readLog_(ss) {
+ var tz = ss.getSpreadsheetTimeZone(), out = [];
+ logValues_(ss.getSheetByName(TAB.log)).forEach(function (r, i) {
+   if (r[1] === '' && r[0] === '') return;
+   var day = dayText_(ss, r[0], String(r[0]));
+   var time = isDate_(r[0]) ? Utilities.formatDate(r[0], tz, 'HH:mm') : (timeText_(String(r[0])) || '00:00');
+   out.push([String(r[8] || 'row-' + (i + 2)), day ? day + 'T' + time : '', parseAmount_(r[1]), String(r[2]), String(r[3]), String(r[4]), String(r[5]), i + 2]);
+ });
+ return out;
+}
+
+function readLists_(ss) {
+ var lim = ss.getSheetByName(TAB.limits), set = ss.getSheetByName(TAB.setup), seen = {}, out = { limits: [], categories: [], setup: [], payments: [], aliases: [], settings: {} };
+ lim.getRange(2, 1, Math.max(1, lim.getLastRow() - 1), 3).getValues().forEach(function (r) {
+   var c = String(r[0]).trim(), s = String(r[1]).trim();
+   if (!c || !s) return;
+   out.limits.push([c, s, Math.max(0, parseAmount_(r[2]) || 0)]);
+   if (!seen[key_(c)]) { seen[key_(c)] = true; out.categories.push(c); }
+ });
+ set.getRange(2, 1, Math.max(1, set.getLastRow() - 1), 12).getValues().forEach(function (r) {
+   if (r[0]) out.setup.push([String(r[0]).trim(), String(r[1]), String(r[2]), /^y/i.test(String(r[3]))]);
+   if (r[5]) out.payments.push(String(r[5]));
+   if (r[7]) out.settings[String(r[7])] = r[8];
+   if (r[10] && r[11]) out.aliases.push([String(r[10]), String(r[11])]);
+ });
+ return out;
+}
+
+function readDash_(ss) {
+ var sh = ss.getSheetByName(TAB.dash);
+ if (!sh) return null;
+ var from = sh.getRange('B3').getValue(), spent = {};
+ sh.getRange(19, 1, CATEGORY_SLOTS, 4).getValues().forEach(function (r) { if (r[0]) spent[String(r[0])] = Number(r[3]) || 0; });
+ return { month: isDate_(from) ? Utilities.formatDate(from, ss.getSpreadsheetTimeZone(), 'yyyy-MM') : '', spent: Number(sh.getRange('B7').getValue()) || 0, count: Number(sh.getRange('B13').getValue()) || 0, categories: spent };
+}
+
+function setting_(ss, name) { return readLists_(ss).settings[name] || ''; }
+
+function setSetting_(ss, name, value) {
+ var sh = ss.getSheetByName(TAB.setup), v = sh.getRange(2, 8, CATEGORY_SLOTS, 1).getValues();
+ for (var i = 0; i < v.length; i++) if (v[i][0] === name || v[i][0] === '') { sh.getRange(i + 2, 8, 1, 2).setValues([[name, value]]); return; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Small helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Compare names while ignoring emoji, case, "and"/"&" and extra spaces. */
+function key_(s) {
+ return String(s == null ? '' : s).normalize('NFKD').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function matchCategory_(name, lists) {
+ var k = key_(name), i;
+ if (!k) return String(name == null ? '' : name).trim();
+ for (i = 0; i < lists.categories.length; i++) if (key_(lists.categories[i]) === k) return lists.categories[i];
+ for (i = 0; i < lists.aliases.length; i++) {
+   if (key_(lists.aliases[i][0]) === k && key_(lists.aliases[i][1]) !== k) return matchCategory_(lists.aliases[i][1], { categories: lists.categories, aliases: [] });
+ }
+ return String(name).trim();
+}
+
+function matchSub_(cat, name, lists) {
+ var k = key_(name), text = String(name == null ? '' : name).trim();
+ if (!k) return text;
+ for (var i = 0; i < lists.limits.length; i++) if (key_(lists.limits[i][0]) === key_(cat) && key_(lists.limits[i][1]) === k) return lists.limits[i][1];
+ return text;
+}
+
+/** Text that starts like a formula is stored as plain text. */
+function safe_(s) {
+ s = String(s == null ? '' : s).slice(0, 500);
+ return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
+function isDate_(v) { return Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime()); }
+
+function parseAmount_(v) {
+ if (typeof v === 'number') return Math.round(v * 100) / 100;
+ var n = Number(String(v).replace(/[₹,\s]|rs\.?|inr/gi, ''));
+ return String(v).trim() !== '' && isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+/** Any date cell or text (dd/mm/yyyy or yyyy-mm-dd) to yyyy-mm-dd. */
+function dayText_(ss, v, shown) {
+ if (isDate_(v)) return Utilities.formatDate(v, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+ var s = String(v || shown || ''), m, p = function (n) { return ('0' + Number(n)).slice(-2); };
+ if ((m = s.match(/^\s*(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + p(m[2]) + '-' + p(m[3]);
+ if ((m = s.match(/^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/))) return m[3] + '-' + p(m[2]) + '-' + p(m[1]);
+ return '';
+}
+
+function timeText_(s) {
+ var m = String(s || '').match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?m?/i);
+ if (!m) return '';
+ var h = Number(m[1]);
+ if (m[3]) h = h % 12 + (/p/i.test(m[3]) ? 12 : 0);
+ return h < 24 && Number(m[2]) < 60 ? ('0' + h).slice(-2) + ':' + m[2] : '';
+}
+
+function makeDate_(ss, day, time) {
+ var m = String(day || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), t = timeText_(time) || '12:00';
+ if (!m) return null;
+ var check = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+ if (+m[1] < 2000 || +m[1] > 2100 || check.getUTCMonth() !== +m[2] - 1 || check.getUTCDate() !== +m[3]) return null;
+ return Utilities.parseDate(m[0] + ' ' + t, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm');
+}
+ 
