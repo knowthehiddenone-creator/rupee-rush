@@ -1,0 +1,32 @@
+:root{color-scheme:only light;--ink:#16213D;--line:3px solid var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:500 17px/1.55 "Times New Roman",Times,"Liberation Serif",serif;padding:20px max(18px,env(safe-area-inset-left)) 60px}
+main{max-width:740px;margin:0 auto}
+h1{font-size:34px;font-weight:900;line-height:1.1;margin:18px 0 10px}
+h2{font-size:25px;font-weight:900;line-height:1.2;margin:0 0 10px}
+h3{font-size:18px;font-weight:900;margin:22px 0 6px}
+section{border-top:var(--line);padding:26px 0 18px;scroll-margin-top:0}
+ol,ul{padding-left:26px;margin:8px 0}
+li{margin:9px 0;padding-left:4px}
+li::marker{font-weight:900}
+a{color:#1B4FB0}
+b{font-weight:700}
+.btn,summary{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border:var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:700;color:var(--ink);text-decoration:none;cursor:pointer}
+.main{background:#FFC61A;font-weight:900}
+.note{border:var(--line);border-radius:8px;background:#FFEDB8;padding:12px 16px;margin:14px 0}
+nav ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+nav li{margin:0;padding:0}
+textarea{width:100%;height:150px;border:var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Consolas,monospace;margin-top:10px;color:var(--ink);background:#EEF2F8}
+table{border-collapse:collapse;width:100%;margin:10px 0}
+td,th{border:2px solid var(--ink);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#EEF2F8}
+code{background:#EEF2F8;padding:2px 6px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+:focus-visible{outline:4px solid #2E6FDB;outline-offset:2px}
+.check{list-style:none;padding:0}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:2px solid #EEF2F8}
+.check input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:#1E8E5A}
+@media print{nav,.btn,textarea{display:none}section{break-inside:avoid}}
+
+/* Headings and the app name use Cinzel Decorative (loaded from Google Fonts). Everything else is Times New Roman. */
+h1,h2:not(.day),.brand{font-family:"Cinzel Decorative","Times New Roman",Times,serif}
+ 

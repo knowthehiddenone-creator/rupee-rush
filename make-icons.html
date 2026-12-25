@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Make the Rupee Rush icons</title>
+<style>body{font:19px/1.5 "Times New Roman",serif;color:#16213D;max-width:620px;margin:40px auto;padding:0 18px}button{font:bold 19px "Times New Roman",serif;padding:12px 22px;border:3px solid #16213D;border-radius:8px;background:#FFC61A;cursor:pointer}img{width:96px;height:96px;margin:14px 14px 0 0}</style></head>
+<body>
+<h1>Make the icons</h1>
+<p>Click the button. Five icon files go to your Downloads folder. If the browser asks to download several files, choose <b>Allow</b>.</p>
+<p><button id="make" type="button">Make the icons</button></p>
+<p id="say" role="status"></p><div id="show"></div>
+<p>Then move the five files into the folder with <b>index.html</b>. Keep their names exactly as they are.</p>
+<script>
+var ICONS = {"icon-192.png":[192,"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\u003crect width=\"512\" height=\"512\" rx=\"96\" fill=\"#BFE3FF\"/>\u003crect x=\"12\" y=\"12\" width=\"488\" height=\"488\" rx=\"84\" fill=\"none\" stroke=\"#16213D\" stroke-width=\"24\"/>\u003cg transform=\"translate(30.72 36.72) scale(0.88)\">\u003cg stroke=\"#16213D\" stroke-width=\"20\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\u003cpath d=\"M126 128h178c42 0 74 48 90 112H94c0-52 6-112 32-112z\" fill=\"#FFC61A\"/>\u003cpath d=\"M84 240h326c18 0 26 18 26 44v44H84z\" fill=\"#1E8E5A\"/>\u003cpath d=\"M270 164h34c24 6 40 38 50 76h-84z\" fill=\"#fff\"/>\u003ccircle cx=\"162\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003ccircle cx=\"352\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003c/g>\u003cg stroke=\"#16213D\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\">\u003cpath d=\"M146 164h72M146 190h72M156 164c56 0 56 52 0 52l44 -0\"/>\u003c/g>\u003c/g>\u003c/svg>"],"icon-512.png":[512,"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\u003crect width=\"512\" height=\"512\" rx=\"96\" fill=\"#BFE3FF\"/>\u003crect x=\"12\" y=\"12\" width=\"488\" height=\"488\" rx=\"84\" fill=\"none\" stroke=\"#16213D\" stroke-width=\"24\"/>\u003cg transform=\"translate(30.72 36.72) scale(0.88)\">\u003cg stroke=\"#16213D\" stroke-width=\"20\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\u003cpath d=\"M126 128h178c42 0 74 48 90 112H94c0-52 6-112 32-112z\" fill=\"#FFC61A\"/>\u003cpath d=\"M84 240h326c18 0 26 18 26 44v44H84z\" fill=\"#1E8E5A\"/>\u003cpath d=\"M270 164h34c24 6 40 38 50 76h-84z\" fill=\"#fff\"/>\u003ccircle cx=\"162\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003ccircle cx=\"352\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003c/g>\u003cg stroke=\"#16213D\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\">\u003cpath d=\"M146 164h72M146 190h72M156 164c56 0 56 52 0 52l44 -0\"/>\u003c/g>\u003c/g>\u003c/svg>"],"maskable-512.png":[512,"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\u003crect width=\"512\" height=\"512\" rx=\"0\" fill=\"#BFE3FF\"/>\u003cg transform=\"translate(81.92 87.92) scale(0.6799999999999999)\">\u003cg stroke=\"#16213D\" stroke-width=\"20\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\u003cpath d=\"M126 128h178c42 0 74 48 90 112H94c0-52 6-112 32-112z\" fill=\"#FFC61A\"/>\u003cpath d=\"M84 240h326c18 0 26 18 26 44v44H84z\" fill=\"#1E8E5A\"/>\u003cpath d=\"M270 164h34c24 6 40 38 50 76h-84z\" fill=\"#fff\"/>\u003ccircle cx=\"162\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003ccircle cx=\"352\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003c/g>\u003cg stroke=\"#16213D\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\">\u003cpath d=\"M146 164h72M146 190h72M156 164c56 0 56 52 0 52l44 -0\"/>\u003c/g>\u003c/g>\u003c/svg>"],"apple-touch-icon.png":[180,"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\u003crect width=\"512\" height=\"512\" rx=\"0\" fill=\"#BFE3FF\"/>\u003cg transform=\"translate(46.08 52.08) scale(0.8200000000000001)\">\u003cg stroke=\"#16213D\" stroke-width=\"20\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\u003cpath d=\"M126 128h178c42 0 74 48 90 112H94c0-52 6-112 32-112z\" fill=\"#FFC61A\"/>\u003cpath d=\"M84 240h326c18 0 26 18 26 44v44H84z\" fill=\"#1E8E5A\"/>\u003cpath d=\"M270 164h34c24 6 40 38 50 76h-84z\" fill=\"#fff\"/>\u003ccircle cx=\"162\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003ccircle cx=\"352\" cy=\"344\" r=\"42\" fill=\"#fff\"/>\u003c/g>\u003cg stroke=\"#16213D\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\">\u003cpath d=\"M146 164h72M146 190h72M156 164c56 0 56 52 0 52l44 -0\"/>\u003c/g>\u003c/g>\u003c/svg>"]};
+document.getElementById('make').onclick = async function () {
+ var say = document.getElementById('say'), show = document.getElementById('show'), n = 0;
+ show.textContent = ''; say.textContent = 'Working…';
+ for (var name in ICONS) {
+   var size = ICONS[name][0], img = new Image(), c = document.createElement('canvas');
+   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ICONS[name][1].replace('<svg ', '<svg width="' + size + '" height="' + size + '" '));
+   await img.decode();
+   c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size);
+   var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = name; document.body.append(a); a.click(); a.remove();
+   var pic = new Image(); pic.src = a.href; pic.alt = name; show.append(pic);
+   n++; await new Promise(function (r) { setTimeout(r, 400); });
+ }
+ var b = document.createElement('a'); b.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ICONS['icon-192.png'][1]); b.download = 'icon.svg'; document.body.append(b); b.click(); b.remove();
+ say.textContent = 'Done. 5 files made: ' + Object.keys(ICONS).join(', ') + ', icon.svg';
+};
+</script>
+</body>
+</html>
+ 
