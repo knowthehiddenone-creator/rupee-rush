@@ -1,8 +1,8 @@
 /* Rupee Rush service worker: opens the app with no internet, and sends waiting expenses in the background where the phone allows it. */
 'use strict';
-var VERSION = '1.1.0'; // change this number whenever any file in this folder changes
+var VERSION = '1.2.0'; // change this number whenever any file in this folder changes
 var CACHE = 'rupee-rush-' + VERSION, LIBS = 'rupee-rush-libs';
-var FILES = ['./', 'index.html', 'app.css', 'core.js', 'store.js', 'xlsx-lite.js', 'app.js', 'sample.json', 'guide.html', 'guide.css', 'guide.js', 'manifest.webmanifest'];
+var FILES = ['./', 'index.html', 'app.css', 'core.js', 'store.js', 'xlsx-lite.js', 'app.js', 'sample.json', 'guide.html', 'guide.css', 'guide.js', 'setup-script.txt', 'manifest.webmanifest'];
 var ICONS = ['icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png']; // the app still works offline if one is missing
 
 self.addEventListener('install', function (e) {
